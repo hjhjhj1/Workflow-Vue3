@@ -35,7 +35,7 @@ workflow钉钉审批流程设置，基于vue开发。QQ交流群①:639251756  Q
                 </el-radio-group>
                 ...
 ```
-5. 节点新增
+4. 节点新增
 ![在这里插入图片描述](https://img-blog.csdnimg.cn/20191116145355289.png)
 ```javascript
 <div class="add-node-btn">
@@ -62,7 +62,7 @@ workflow钉钉审批流程设置，基于vue开发。QQ交流群①:639251756  Q
           </div>
           ...
 ```
-5.错误校验
+5. 错误校验
 ![在这里插入图片描述](https://img-blog.csdnimg.cn/20200304140011896.jpg?x-oss-process=image/watermark,type_ZmFuZ3poZW5naGVpdGk,shadow_10,text_aHR0cHM6Ly9ibG9nLmNzZG4ubmV0L20wXzM3Mjg1MTkz,size_16,color_FFFFFF,t_70)
 ```javascript
 let {type,error,nodeName,conditionNodes} = childNode
@@ -83,12 +83,27 @@ if (type == 1 || type == 2) {
     }
 }
 ```
-6.模糊搜索匹配人员、职位、角色
+6. 模糊搜索匹配人员、职位、角色
 ```javascript
 <input type="text" placeholder="搜索成员" v-model="searchVal" @input="getDebounceData($event,activeName)">
 <input type="text" placeholder="搜索角色" v-model="searchVal" @input="getDebounceData($event,2)">
 <input type="text" placeholder="请选择具体人员/角色/部门" v-if="conditionConfig.nodeUserList.length == 0" @click="addConditionRole">
 ```
+7. 流程可视化编辑功能
+   - 多层列表结构的折叠与展开：通过点击节点旁的箭头图标，可以折叠或展开节点的子配置，使复杂流程更加清晰易读
+   - 节点拖拽调整顺序：支持通过拖拽的方式调整条件分支节点的执行顺序，拖拽时会显示直观的拖拽手柄
+   - 节点复制功能：支持复制整个流程节点配置，包括其所有子配置和条件规则，复制后会自动生成新的节点名称
+   
+   技术实现要点：
+   - 使用 vuedraggable@next 作为拖拽库，与 Vue3 完全兼容
+   - 采用深拷贝技术实现节点复制，确保复制的节点配置与原节点完全独立
+   - 通过组件递归调用实现多层级节点的折叠与展开
+   - 拖拽结束后自动更新节点优先级和名称，保证流程配置的一致性
+   
+   使用场景：
+   - 当流程配置较为复杂时，通过折叠功能可以聚焦于当前编辑的节点
+   - 通过拖拽调整可以快速优化流程执行顺序，特别是多条件分支的场景
+   - 复制功能可以快速创建相似的审批节点或条件分支，提高配置效率
 #### 项目安装
 
 > git clone https://github.com/StavinLi/Workflow-Vue3.git 点个赞吧！

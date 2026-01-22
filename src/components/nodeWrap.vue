@@ -14,7 +14,7 @@
             <input
               v-if="isInput"
               type="text"
-              class="ant-input editable-title-input"
+              class="el-input editable-title-input"
               @blur="blurEvent()"
               @focus="$event.currentTarget.select()"
               v-focus
@@ -22,75 +22,103 @@
               :placeholder="defaultText"
             />
             <span v-else class="editable-title" @click="clickEvent()">{{ nodeConfig.nodeName }}</span>
-            <i class="anticon anticon-close close" @click="delNode"></i>
+            <el-icon class="copy" @click="copyNode" title="复制节点"><Copy /></el-icon>
+            <el-icon class="close" @click="delNode"><Close /></el-icon>
           </template>
+          <el-icon v-if="nodeConfig.childNode" class="collapse-icon" @click.stop="toggleCollapse">
+            <component :is="isCollapsed ? 'ArrowDown' : 'ArrowRight'" />
+          </el-icon>
         </div>
         <div class="content" @click="setPerson">
           <div class="text">
               <span class="placeholder" v-if="!showText">请选择{{defaultText}}</span>
               {{showText}}
           </div>
-          <i class="anticon anticon-right arrow"></i>
+          <el-icon class="arrow"><ArrowRight /></el-icon>
         </div>
         <div class="error_tip" v-if="isTried && nodeConfig.error">
-          <i class="anticon anticon-exclamation-circle"></i>
+          <el-icon><Warning /></el-icon>
         </div>
     </div>
-    <addNode v-model:childNodeP="nodeConfig.childNode" />
+    <div v-if="nodeConfig.childNode && !isCollapsed">
+      <addNode v-model:childNodeP="nodeConfig.childNode" />
+      <nodeWrap v-model:nodeConfig="nodeConfig.childNode" />
+    </div>
   </div>
   <div class="branch-wrap" v-if="nodeConfig.type == 4">
     <div class="branch-box-wrap">
       <div class="branch-box">
-        <button class="add-branch" @click="addTerm">添加条件</button>
-        <div class="col-box" v-for="(item, index) in nodeConfig.conditionNodes" :key="index">
-          <div class="condition-node">
-            <div class="condition-node-box">
-              <div class="auto-judge" :class="isTried && item.error ? 'error active' : ''">
-                <div class="sort-left" v-if="index != 0" @click="arrTransfer(index, -1)">&lt;</div>
-                <div class="title-wrapper">
-                  <input
-                    v-if="isInputList[index]"
-                    type="text"
-                    class="ant-input editable-title-input"
-                    @blur="blurEvent(index)"
-                    @focus="$event.currentTarget.select()"
-                    v-focus
-                    v-model="item.nodeName"
-                  />
-                  <span v-else class="editable-title" @click="clickEvent(index)">{{ item.nodeName }}</span>
-                  <span class="priority-title" @click="setPerson(item.priorityLevel)">优先级{{ item.priorityLevel }}</span>
-                  <i class="anticon anticon-close close" @click="delTerm(index)"></i>
+        <div class="branch-header">
+          <button class="add-branch" @click="addTerm">添加条件</button>
+          <el-icon class="collapse-icon" @click.stop="toggleCollapse">
+            <component :is="isCollapsed ? 'ArrowDown' : 'ArrowRight'" />
+          </el-icon>
+        </div>
+        <div v-if="!isCollapsed">
+          <draggable
+            v-model="nodeConfig.conditionNodes"
+            item-key="priorityLevel"
+            @end="onDragEnd"
+            class="condition-nodes-list"
+          >
+            <template #item="{element, index}">
+              <div class="col-box">
+                <div class="condition-node">
+                  <div class="condition-node-box">
+                    <div class="auto-judge" :class="isTried && element.error ? 'error active' : ''">
+                      <div class="sort-left draggable-handle" style="cursor: move;">☰</div>
+                      <div class="title-wrapper">
+                        <input
+                          v-if="isInputList[index]"
+                          type="text"
+                          class="ant-input editable-title-input"
+                          @blur="blurEvent(index)"
+                          @focus="$event.currentTarget.select()"
+                          v-focus
+                          v-model="element.nodeName"
+                        />
+                        <span v-else class="editable-title" @click="clickEvent(index)">{{ element.nodeName }}</span>
+                        <span class="priority-title" @click="setPerson(element.priorityLevel)">优先级{{ element.priorityLevel }}</span>
+                        <el-icon class="copy" @click="copyConditionNode(index)" title="复制条件节点"><Copy /></el-icon>
+                        <el-icon class="close" @click="delTerm(index)"><Close /></el-icon>
+                      </div>
+                      <div class="content" @click="setPerson(element.priorityLevel)">{{ $func.conditionStr(nodeConfig, index) }}</div>
+                      <div class="error_tip" v-if="isTried && element.error">
+                          <el-icon><Warning /></el-icon>
+                      </div>
+                    </div>
+                    <div v-if="element.childNode && !element.isCollapsed">
+                      <addNode v-model:childNodeP="element.childNode" />
+                      <nodeWrap v-model:nodeConfig="element.childNode" />
+                    </div>
+                  </div>
                 </div>
-                <div class="sort-right" v-if="index != nodeConfig.conditionNodes.length - 1" @click="arrTransfer(index)">&gt;</div>
-                <div class="content" @click="setPerson(item.priorityLevel)">{{ $func.conditionStr(nodeConfig, index) }}</div>
-                <div class="error_tip" v-if="isTried && item.error">
-                    <i class="anticon anticon-exclamation-circle"></i>
-                </div>
+                <template v-if="index == 0">
+                  <div class="top-left-cover-line"></div>
+                  <div class="bottom-left-cover-line"></div>
+                </template>
+                <template v-if="index == nodeConfig.conditionNodes.length - 1">
+                  <div class="top-right-cover-line"></div>
+                  <div class="bottom-right-cover-line"></div>
+                </template>
               </div>
-              <addNode v-model:childNodeP="item.childNode" />
-            </div>
-          </div>
-          <nodeWrap v-if="item.childNode" v-model:nodeConfig="item.childNode" />
-          <template v-if="index == 0">
-            <div class="top-left-cover-line"></div>
-            <div class="bottom-left-cover-line"></div>
-          </template>
-          <template v-if="index == nodeConfig.conditionNodes.length - 1">
-            <div class="top-right-cover-line"></div>
-            <div class="bottom-right-cover-line"></div>
-          </template>
+            </template>
+          </draggable>
         </div>
       </div>
-      <addNode v-model:childNodeP="nodeConfig.childNode" />
+      <div v-if="!isCollapsed">
+        <addNode v-model:childNodeP="nodeConfig.childNode" />
+        <nodeWrap v-if="nodeConfig.childNode" v-model:nodeConfig="nodeConfig.childNode" />
+      </div>
     </div>
   </div>
-  <nodeWrap v-if="nodeConfig.childNode" v-model:nodeConfig="nodeConfig.childNode"/>
 </template>
 <script setup>
 import { onMounted, ref, watch, getCurrentInstance, computed } from "vue";
 import $func from "@/utils/index";
 import { useStore } from '@/stores/index'
 import { bgColors, placeholderList } from '@/utils/const'
+import draggable from 'vuedraggable'
 let _uid = getCurrentInstance().uid;
 
 let props = defineProps({
@@ -115,6 +143,7 @@ let showText = computed(() => {
 
 let isInputList = ref([]);
 let isInput = ref(false);
+let isCollapsed = ref(false);
 const resetConditionNodesErr = () => {
     for (var i = 0; i < props.nodeConfig.conditionNodes.length; i++) {
         props.nodeConfig.conditionNodes[i].error = $func.conditionStr(props.nodeConfig, i) == "请设置条件" && i != props.nodeConfig.conditionNodes.length - 1;
@@ -274,6 +303,48 @@ const arrTransfer = (index, type = 1) => {
     resetConditionNodesErr()
     emits("update:nodeConfig", props.nodeConfig);
 };
+
+const toggleCollapse = () => {
+    isCollapsed.value = !isCollapsed.value;
+};
+
+const onDragEnd = () => {
+    // 更新优先级顺序
+    props.nodeConfig.conditionNodes.map((item, index) => {
+        item.priorityLevel = index + 1;
+        item.nodeName = `条件${index + 1}`;
+    });
+    resetConditionNodesErr();
+    emits("update:nodeConfig", props.nodeConfig);
+};
+
+const copyNode = () => {
+    // 深拷贝节点配置
+    const copiedNode = JSON.parse(JSON.stringify(props.nodeConfig));
+    // 生成新的节点名称
+    copiedNode.nodeName = `${copiedNode.nodeName} 副本`;
+    // 将复制的节点作为当前节点的兄弟节点插入到父节点中
+    // 这里需要通过事件通知父组件处理
+    emits("copyNode", copiedNode);
+};
+
+const copyConditionNode = (index) => {
+    // 深拷贝条件节点配置
+    const copiedNode = JSON.parse(JSON.stringify(props.nodeConfig.conditionNodes[index]));
+    // 生成新的节点名称
+    copiedNode.nodeName = `${copiedNode.nodeName} 副本`;
+    // 插入到当前条件节点之后
+    props.nodeConfig.conditionNodes.splice(index + 1, 0, copiedNode);
+    // 更新优先级顺序
+    props.nodeConfig.conditionNodes.map((item, idx) => {
+        item.priorityLevel = idx + 1;
+        if (!item.nodeName.includes('副本')) {
+            item.nodeName = `条件${idx + 1}`;
+        }
+    });
+    resetConditionNodesErr();
+    emits("update:nodeConfig", props.nodeConfig);
+};
 </script>
 <style>
 .error_tip {
@@ -282,6 +353,80 @@ const arrTransfer = (index, type = 1) => {
     right: 0px;
     transform: translate(150%, 0px);
     font-size: 24px;
+}
+
+.title .el-icon {
+    cursor: pointer;
+    font-size: 16px;
+    margin-left: 8px;
+    transition: transform 0.3s;
+}
+
+.title .el-icon.copy {
+    margin-right: 8px;
+}
+
+.title-wrapper .el-icon.copy {
+    margin-right: 8px;
+    cursor: pointer;
+}
+
+.title .el-icon.collapse-icon {
+    margin-left: 12px;
+}
+
+.branch-header .el-icon {
+    cursor: pointer;
+    font-size: 16px;
+}
+
+/* 修复分组对齐问题 */
+.node-wrap {
+    position: relative;
+    margin-left: 0;
+}
+
+.branch-wrap {
+    position: relative;
+    margin-left: 0;
+}
+
+.col-box {
+    position: relative;
+}
+
+.content .el-icon.arrow {
+    font-size: 16px;
+    color: #999;
+}
+
+.branch-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.branch-header i.anticon {
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.condition-nodes-list {
+    min-height: 20px;
+}
+
+.condition-nodes-list .col-box {
+    margin-bottom: 10px;
+}
+
+.auto-judge .sort-left.draggable-handle {
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
 }
 
 .promoter_person .el-dialog__body {
