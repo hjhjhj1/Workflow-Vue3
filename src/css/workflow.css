@@ -428,10 +428,18 @@ mark {
     content: "\E620"
 }
 
+.anticon-down:before {
+    content: "\E61D"
+}
+
+.anticon-copy:before {
+    content: "\E67C"
+}
+
 .anticon-close-circle:before {
     content: "\E62E"
 }
-  
+
 .ant-btn {
     line-height: 1.5;
     display: inline-block;
@@ -1278,6 +1286,24 @@ html {
     color: #bfbfbf
 }
 
+.node-wrap-box .collapse-icon {
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
+.node-wrap-box .copy {
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
+    cursor: pointer;
+    color: #fff;
+}
+
+.node-wrap-box .copy:hover {
+    color: #e6f7ff;
+}
+
 .node-wrap-box .close {
     display: none;
     position: absolute;
@@ -1620,11 +1646,29 @@ html {
     text-overflow: ellipsis
 }
 
+.dingflow-design .auto-judge .title-wrapper .collapse-icon {
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
+}
+
+.dingflow-design .auto-judge .title-wrapper .copy {
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
+    cursor: pointer;
+    color: #666;
+}
+
+.dingflow-design .auto-judge .title-wrapper .copy:hover {
+    color: #1890ff;
+}
+
 .dingflow-design .auto-judge .title-wrapper .priority-title {
     display: inline-block;
-    float: right;
     margin-right: 10px;
-    color: rgba(25, 31, 37, .56)
+    color: rgba(25, 31, 37, .56);
+    vertical-align: middle;
 }
 
 .dingflow-design .auto-judge .placeholder {

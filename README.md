@@ -89,6 +89,34 @@ if (type == 1 || type == 2) {
 <input type="text" placeholder="搜索角色" v-model="searchVal" @input="getDebounceData($event,2)">
 <input type="text" placeholder="请选择具体人员/角色/部门" v-if="conditionConfig.nodeUserList.length == 0" @click="addConditionRole">
 ```
+7.多层列表结构的折叠与展开
+- 支持点击节点前的折叠/展开图标，显示或隐藏子节点
+- 提高了复杂审批流程的可读性和管理效率
+
+8.节点拖拽调整顺序
+- 使用Vue.Draggable.Next实现拖拽功能
+- 支持条件分支节点的拖拽排序
+- 自动重新计算条件节点的优先级
+
+9.节点复制功能
+- 支持复制整个流程节点配置，包括其所有子配置和条件规则
+- 为普通节点和条件节点都添加了复制按钮
+- 复制后的节点会自动添加"副本"后缀
+
+#### 技术实现要点
+1. **折叠与展开功能**：
+   - 在nodeWrap.vue组件中添加了collapsed属性和toggleCollapse函数
+   - 使用v-if指令控制子节点的显示与隐藏
+
+2. **拖拽调整顺序功能**：
+   - 集成了Vue.Draggable.Next库（基于Sortable.js）
+   - 为条件节点列表添加了draggable组件
+   - 实现了onDragEnd函数来处理拖拽结束后的逻辑
+
+3. **节点复制功能**：
+   - 使用JSON.parse(JSON.stringify())实现节点配置的深拷贝
+   - 为节点添加了复制按钮和copyNode、copyConditionNode函数
+   - 处理了复制节点的插入位置和名称修改
 #### 项目安装
 
 > git clone https://github.com/StavinLi/Workflow-Vue3.git 点个赞吧！

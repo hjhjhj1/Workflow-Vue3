@@ -8,6 +8,9 @@
   <div class="node-wrap" v-if="nodeConfig.type < 3">
     <div class="node-wrap-box" :class="(nodeConfig.type == 0 ? 'start-node ' : '') +(isTried && nodeConfig.error ? 'active error' : '')">
         <div class="title" :style="`background: rgb(${bgColors[nodeConfig.type]});`">
+          <span class="collapse-icon" v-if="nodeConfig.childNode" @click="toggleCollapse">
+            <i class="anticon" :class="nodeConfig.collapsed ? 'anticon-right' : 'anticon-down'"></i>
+          </span>
           <span v-if="nodeConfig.type == 0">{{ nodeConfig.nodeName }}</span>
           <template v-else>
             <span class="iconfont">{{nodeConfig.type == 1?'':''}}</span>
@@ -22,6 +25,7 @@
               :placeholder="defaultText"
             />
             <span v-else class="editable-title" @click="clickEvent()">{{ nodeConfig.nodeName }}</span>
+            <i class="anticon anticon-copy copy" @click="copyNode"></i>
             <i class="anticon anticon-close close" @click="delNode"></i>
           </template>
         </div>
@@ -36,18 +40,31 @@
           <i class="anticon anticon-exclamation-circle"></i>
         </div>
     </div>
-    <addNode v-model:childNodeP="nodeConfig.childNode" />
+    <div v-if="nodeConfig.childNode && !nodeConfig.collapsed">
+      <addNode v-model:childNodeP="nodeConfig.childNode" />
+    </div>
   </div>
   <div class="branch-wrap" v-if="nodeConfig.type == 4">
     <div class="branch-box-wrap">
       <div class="branch-box">
         <button class="add-branch" @click="addTerm">添加条件</button>
-        <div class="col-box" v-for="(item, index) in nodeConfig.conditionNodes" :key="index">
+        <draggable
+          v-model="nodeConfig.conditionNodes"
+          :group="'condition'"
+          item-key="priorityLevel"
+          ghost-class="ghost"
+          @end="onDragEnd"
+        >
+          <template #item="{ element, index }">
+        <div class="col-box">
           <div class="condition-node">
             <div class="condition-node-box">
-              <div class="auto-judge" :class="isTried && item.error ? 'error active' : ''">
+              <div class="auto-judge" :class="isTried && element.error ? 'error active' : ''">
                 <div class="sort-left" v-if="index != 0" @click="arrTransfer(index, -1)">&lt;</div>
                 <div class="title-wrapper">
+                  <span class="collapse-icon" v-if="element.childNode" @click="toggleCollapse(element)">
+                    <i class="anticon" :class="element.collapsed ? 'anticon-right' : 'anticon-down'"></i>
+                  </span>
                   <input
                     v-if="isInputList[index]"
                     type="text"
@@ -55,22 +72,25 @@
                     @blur="blurEvent(index)"
                     @focus="$event.currentTarget.select()"
                     v-focus
-                    v-model="item.nodeName"
+                    v-model="element.nodeName"
                   />
-                  <span v-else class="editable-title" @click="clickEvent(index)">{{ item.nodeName }}</span>
-                  <span class="priority-title" @click="setPerson(item.priorityLevel)">优先级{{ item.priorityLevel }}</span>
+                  <span v-else class="editable-title" @click="clickEvent(index)">{{ element.nodeName }}</span>
+                  <span class="priority-title" @click="setPerson(element.priorityLevel)">优先级{{ element.priorityLevel }}</span>
+                  <i class="anticon anticon-copy copy" @click="copyConditionNode(index)"></i>
                   <i class="anticon anticon-close close" @click="delTerm(index)"></i>
                 </div>
                 <div class="sort-right" v-if="index != nodeConfig.conditionNodes.length - 1" @click="arrTransfer(index)">&gt;</div>
-                <div class="content" @click="setPerson(item.priorityLevel)">{{ $func.conditionStr(nodeConfig, index) }}</div>
-                <div class="error_tip" v-if="isTried && item.error">
+                <div class="content" @click="setPerson(element.priorityLevel)">{{ $func.conditionStr(nodeConfig, index) }}</div>
+                <div class="error_tip" v-if="isTried && element.error">
                     <i class="anticon anticon-exclamation-circle"></i>
                 </div>
               </div>
-              <addNode v-model:childNodeP="item.childNode" />
+              <div v-if="element.childNode && !element.collapsed">
+                <addNode v-model:childNodeP="element.childNode" />
+              </div>
             </div>
           </div>
-          <nodeWrap v-if="item.childNode" v-model:nodeConfig="item.childNode" />
+          <nodeWrap v-if="element.childNode && !element.collapsed" v-model:nodeConfig="element.childNode" />
           <template v-if="index == 0">
             <div class="top-left-cover-line"></div>
             <div class="bottom-left-cover-line"></div>
@@ -80,17 +100,24 @@
             <div class="bottom-right-cover-line"></div>
           </template>
         </div>
+          </template>
+        </draggable>
       </div>
-      <addNode v-model:childNodeP="nodeConfig.childNode" />
+      <div v-if="nodeConfig.childNode && !nodeConfig.collapsed">
+        <addNode v-model:childNodeP="nodeConfig.childNode" />
+      </div>
     </div>
   </div>
-  <nodeWrap v-if="nodeConfig.childNode" v-model:nodeConfig="nodeConfig.childNode"/>
+  <div v-if="nodeConfig.childNode && !nodeConfig.collapsed">
+    <nodeWrap v-model:nodeConfig="nodeConfig.childNode"/>
+  </div>
 </template>
 <script setup>
 import { onMounted, ref, watch, getCurrentInstance, computed } from "vue";
 import $func from "@/utils/index";
 import { useStore } from '@/stores/index'
 import { bgColors, placeholderList } from '@/utils/const'
+import draggable from 'vuedraggable'
 let _uid = getCurrentInstance().uid;
 
 let props = defineProps({
@@ -274,6 +301,57 @@ const arrTransfer = (index, type = 1) => {
     resetConditionNodesErr()
     emits("update:nodeConfig", props.nodeConfig);
 };
+
+const toggleCollapse = (node = props.nodeConfig) => {
+    node.collapsed = !node.collapsed;
+    emits("update:nodeConfig", props.nodeConfig);
+};
+
+const onDragEnd = () => {
+    // 重新计算优先级
+    props.nodeConfig.conditionNodes.map((item, index) => {
+        item.priorityLevel = index + 1;
+        item.nodeName = `条件${index + 1}`;
+    });
+    resetConditionNodesErr();
+    emits("update:nodeConfig", props.nodeConfig);
+};
+
+const copyNode = () => {
+    // 深拷贝节点配置
+    const copiedNode = JSON.parse(JSON.stringify(props.nodeConfig));
+    // 修改节点名称
+    copiedNode.nodeName = `${copiedNode.nodeName} 副本`;
+    // 如果当前节点有子节点，将复制节点添加为子节点的下一个节点
+    if (props.nodeConfig.childNode) {
+        // 找到当前节点在父节点中的位置，然后插入到后面
+        // 这里需要通过父组件来处理，因为当前组件不知道自己在父节点中的位置
+        // 简化处理：直接添加到当前节点的子节点位置
+        const temp = props.nodeConfig.childNode;
+        props.nodeConfig.childNode = copiedNode;
+        copiedNode.childNode = temp;
+    } else {
+        // 如果当前节点没有子节点，直接添加一个子节点
+        props.nodeConfig.childNode = copiedNode;
+    }
+    emits("update:nodeConfig", props.nodeConfig);
+};
+
+const copyConditionNode = (index) => {
+    // 深拷贝条件节点配置
+    const copiedNode = JSON.parse(JSON.stringify(props.nodeConfig.conditionNodes[index]));
+    // 修改节点名称
+    copiedNode.nodeName = `${copiedNode.nodeName} 副本`;
+    // 插入到当前条件节点之后
+    props.nodeConfig.conditionNodes.splice(index + 1, 0, copiedNode);
+    // 重新计算优先级
+    props.nodeConfig.conditionNodes.map((item, idx) => {
+        item.priorityLevel = idx + 1;
+        item.nodeName = `条件${idx + 1}`;
+    });
+    resetConditionNodesErr();
+    emits("update:nodeConfig", props.nodeConfig);
+};
 </script>
 <style>
 .error_tip {
@@ -307,5 +385,39 @@ const arrTransfer = (index, type = 1) => {
     width: 7px;
     height: 7px;
     cursor: pointer;
+}
+
+.collapse-icon {
+    display: inline-block;
+    margin-right: 8px;
+    cursor: pointer;
+    color: #666;
+}
+
+.collapse-icon:hover {
+    color: #1890ff;
+}
+
+.ghost {
+    opacity: 0.5;
+    background: #c8ebfb;
+}
+
+.col-box {
+    cursor: move;
+}
+
+.col-box:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.copy {
+    margin-right: 8px;
+    cursor: pointer;
+    color: #666;
+}
+
+.copy:hover {
+    color: #1890ff;
 }
 </style>
